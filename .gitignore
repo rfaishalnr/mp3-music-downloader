@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+*.mp3
+*.log
+frontend/android/app/build/
+frontend/android/.gradle/
+frontend/dist/
