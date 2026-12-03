@@ -33,5 +33,3 @@ cd frontend
 npm install
 npm run dev
 ```
-
-Buka [http://localhost:5173](http://localhost:5173)
