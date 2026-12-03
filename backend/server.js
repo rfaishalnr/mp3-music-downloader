@@ -1,21 +1,33 @@
 const express = require('express');
-const cors = require('cors');
 const YTMusic = require('ytmusic-api');
-const ytDlp = require('yt-dlp-exec');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const ffmpegPath = require('ffmpeg-static');
 const https = require('https');
 const http = require('http');
+const ffmpegPath = require('ffmpeg-static');
+
+// Saat dibungkus Electron, file di dalam app.asar tidak bisa dijalankan.
+// Path binary harus diganti ke folder app.asar.unpacked.
+const unpack = (p) => p ? p.replace(`${path.sep}app.asar${path.sep}`, `${path.sep}app.asar.unpacked${path.sep}`) : p;
+
+const ytdlpBin = unpack(path.join(
+    __dirname, '..', 'node_modules', 'yt-dlp-exec', 'bin',
+    process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp'
+));
+const ytDlp = require('yt-dlp-exec').create(ytdlpBin);
+const ffmpegBin = unpack(ffmpegPath);
+
+const FRONTEND_DIST = path.join(__dirname, '..', 'frontend', 'dist');
+const TEMP_DIR = os.tmpdir();
 
 const app = express();
-app.use(cors());
 app.use(express.json());
+app.use(express.static(FRONTEND_DIST));
 
 const ytmusic = new YTMusic();
 
-// Initialize ytmusic
 (async () => {
     try {
         await ytmusic.initialize();
@@ -30,9 +42,8 @@ app.get('/api/search', async (req, res) => {
     try {
         const query = req.query.q;
         if (!query) return res.status(400).json({ error: 'Query is required' });
-        
+
         const results = await ytmusic.search(query);
-        // Filter out null/undefined results
         res.json(results.filter(Boolean));
     } catch (err) {
         console.error('Search error:', err);
@@ -60,7 +71,7 @@ app.get('/api/suggestions', async (req, res) => {
     try {
         const query = req.query.q;
         if (!query) return res.json([]);
-        
+
         const suggestions = await ytmusic.getSearchSuggestions(query);
         const parsed = suggestions
             .map(s => typeof s === 'string' ? s : (s.query || s.title || null))
@@ -68,7 +79,7 @@ app.get('/api/suggestions', async (req, res) => {
         res.json(parsed);
     } catch (err) {
         console.error('Suggestions error:', err);
-        res.json([]); // Return empty instead of 500 to avoid client errors
+        res.json([]);
     }
 });
 
@@ -83,16 +94,13 @@ function proxyAudio(url, reqHeaders, res) {
     };
 
     protocol.get(url, options, (proxyRes) => {
-        // Handle redirects
         if (proxyRes.statusCode === 301 || proxyRes.statusCode === 302 || proxyRes.statusCode === 307) {
             return proxyAudio(proxyRes.headers.location, reqHeaders, res);
         }
 
-        // Remove CORS headers from YouTube response; Express cors() handles it
         delete proxyRes.headers['access-control-allow-origin'];
         delete proxyRes.headers['access-control-allow-credentials'];
 
-        // Set content type to audio
         const headers = {
             ...proxyRes.headers,
             'Content-Type': proxyRes.headers['content-type'] || 'audio/webm',
@@ -106,14 +114,14 @@ function proxyAudio(url, reqHeaders, res) {
     });
 }
 
-// Stream audio (proxied through our server to avoid CORS issues with Web Audio API)
+// Stream audio
 app.get('/api/stream', async (req, res) => {
     try {
         const videoId = req.query.id;
         if (!videoId) return res.status(400).json({ error: 'Video ID is required' });
 
         const url = `https://music.youtube.com/watch?v=${videoId}`;
-        
+
         const streamInfo = await ytDlp(url, {
             dumpJson: true,
             format: 'bestaudio',
@@ -139,26 +147,24 @@ app.get('/api/download', async (req, res) => {
 
         const url = `https://music.youtube.com/watch?v=${videoId}`;
         const tempId = crypto.randomBytes(8).toString('hex');
-        const tempPath = path.join(__dirname, `${tempId}.mp3`);
+        const tempPath = path.join(TEMP_DIR, `${tempId}.mp3`);
 
         console.log(`Downloading ${videoId} to ${tempPath}`);
-        
+
         await ytDlp(url, {
             extractAudio: true,
             audioFormat: 'mp3',
-            audioQuality: '0', // Best quality
-            ffmpegLocation: ffmpegPath,
+            audioQuality: '0',
+            ffmpegLocation: ffmpegBin,
             output: tempPath,
         });
 
-        // Find the actual output file
         const targetFile = fs.existsSync(tempPath)
             ? tempPath
-            : fs.readdirSync(__dirname).map(f => path.join(__dirname, f)).find(f => f.includes(tempId) && f.endsWith('.mp3'));
+            : fs.readdirSync(TEMP_DIR).map(f => path.join(TEMP_DIR, f)).find(f => f.includes(tempId) && f.endsWith('.mp3'));
 
         if (targetFile) {
             res.download(targetFile, `${title}.mp3`, () => {
-                // Cleanup after sending
                 if (fs.existsSync(targetFile)) fs.unlinkSync(targetFile);
             });
         } else {
@@ -170,7 +176,17 @@ app.get('/api/download', async (req, res) => {
     }
 });
 
-const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+// Serve React app for any non-API GET (SPA fallback)
+app.use((req, res, next) => {
+    if (req.method === 'GET' && !req.path.startsWith('/api')) {
+        return res.sendFile(path.join(FRONTEND_DIST, 'index.html'));
+    }
+    next();
 });
+
+const PORT = Number(process.env.PORT) || 3123;
+app.listen(PORT, '127.0.0.1', () => {
+    console.log(`Server running on http://127.0.0.1:${PORT}`);
+});
+
+module.exports = app;

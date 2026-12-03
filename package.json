@@ -1,0 +1,43 @@
+{
+  "name": "music-downloader",
+  "version": "1.0.0",
+  "description": "Search, play, and download MP3 from YouTube Music",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:frontend": "npm --prefix frontend run build",
+    "dist": "npm run build:frontend && electron-builder --win portable"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ffmpeg-static": "^5.2.0",
+    "yt-dlp-exec": "^1.0.2",
+    "ytmusic-api": "^5.0.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.rfaishalnr.musicdownloader",
+    "productName": "Music Downloader",
+    "files": [
+      "main.js",
+      "package.json",
+      "assets/**/*",
+      "backend/**/*",
+      "frontend/dist/**/*",
+      "!backend/node_modules/**/*",
+      "!**/*.apk",
+      "!**/*.exe"
+    ],
+    "asarUnpack": [
+      "node_modules/yt-dlp-exec/bin/**",
+      "node_modules/ffmpeg-static/**"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "assets/icon.ico"
+    }
+  }
+}

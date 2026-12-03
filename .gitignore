@@ -1,8 +1,23 @@
+# Dependencies
 node_modules/
+
+# Build output (termasuk frontend/dist dan dist/ dari electron-builder)
 dist/
-.env
-*.mp3
-*.log
+frontend/dist/
 frontend/android/app/build/
 frontend/android/.gradle/
-frontend/dist/
+local.properties
+
+# Hasil build aplikasi, jangan di-commit (upload ke Release saja)
+*.exe
+*.apk
+*.aab
+
+# Keystore dan rahasia
+*.keystore
+*.jks
+.env
+
+# File pribadi dan log
+*.mp3
+*.log
