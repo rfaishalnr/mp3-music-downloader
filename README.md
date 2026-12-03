@@ -1,35 +1,58 @@
-# Mp3 Music Downloader
+# Music Downloader
 
-Aplikasi web untuk mencari, memutar, dan mengunduh lagu MP3 berkualitas terbaik dari YouTube Music.
+A Windows desktop app for searching, playing, and downloading songs as MP3 files from YouTube Music.
 
-## Fitur
-- 🔍 Pencarian lagu, album, dan playlist
-- 🎵 Pemutar musik dengan Equalizer 5-Band
-- ⬇️ Unduh lagu dalam format MP3
-- 🔥 Tampilan lagu yang sedang viral
-- 📱 Support APK Android (via Capacitor)
-- 💾 Riwayat pencarian & unduhan tersimpan lokal
-- 🎛️ Preset Equalizer (Bass Boost, Rock, Acoustic, dll)
-- 🌙 Dark mode dengan tema Neon Wave
+## Features
 
-## Tech Stack
-- **Frontend:** React + Vite + PWA
-- **Backend:** Node.js + Express
-- **Audio:** yt-dlp + ffmpeg
-- **Android:** Capacitor
+- Search for songs, with trending tracks on the search page
+- Play songs with a built-in player
+- 5-band equalizer with presets (Normal, Bass Boost, Rock, Acoustic, Electronic, Vocal)
+- Download songs as MP3
+- Search and listening history, stored locally on your computer
+- Dark theme
 
-## Cara Menjalankan
+## Download and Run
 
-### Backend
+1. Go to the [Releases](../../releases) page and download `Music Downloader 1.0.0.exe`.
+2. Double-click the file. No installation is needed.
+
+Windows SmartScreen or Microsoft Defender may show a warning the first time you run it, because the app is not signed. If you trust the download, click **More info**, then **Run anyway**.
+
+## Requirements
+
+- Windows 10 or 11 (64-bit)
+- An internet connection
+
+## Build from Source
+
+Requires [Node.js](https://nodejs.org/) (LTS).
+
 ```bash
-cd backend
 npm install
-node server.js
+npm run dist
 ```
 
-### Frontend
+The portable executable is created in the `dist/` folder.
+
+To run the app without building it:
+
 ```bash
-cd frontend
 npm install
-npm run dev
+npm start
 ```
+
+## Project Structure
+
+- `main.js`: Electron entry point. Starts the local server and opens the window.
+- `backend/`: Express server that handles search, trending, streaming, and downloads.
+- `frontend/`: React and Vite user interface.
+
+## Disclaimer
+
+This project is for personal and educational use. Downloading copyrighted music without permission may violate YouTube's Terms of Service and copyright laws in your country. You are responsible for how you use this app. The author does not host or distribute any music.
+
+## Credits
+
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for fetching audio
+- [FFmpeg](https://ffmpeg.org/) for audio conversion
+- [ytmusic-api](https://www.npmjs.com/package/ytmusic-api) for search and trending data
